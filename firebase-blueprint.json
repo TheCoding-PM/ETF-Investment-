@@ -1,0 +1,398 @@
+{
+  "entities": {
+    "FundWorkspace": {
+      "title": "FundWorkspace",
+      "description": "CapitalGrid-ETF fund treasury state and system configuration parameters.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "liquidSymbol": { "type": "string", "enum": ["LIQUIDBEES", "LIQUIDCASE"] },
+        "dBase": { "type": "number" },
+        "capMultiplier": { "type": "number" },
+        "dipTriggerPct": { "type": "number" },
+        "targetProfitPct": { "type": "number" },
+        "deliverySttRate": { "type": "number" },
+        "otherFrictionRate": { "type": "number" },
+        "stcgTaxRate": { "type": "number" },
+        "monthlyAiCost": { "type": "number" },
+        "splitReinvestPct": { "type": "number" },
+        "splitDividendPct": { "type": "number" },
+        "splitAiReservePct": { "type": "number" },
+        "operatorCarryPct": { "type": "number" },
+        "liquidBalance": { "type": "number" },
+        "cashBalance": { "type": "number" },
+        "reinvestPool": { "type": "number" },
+        "dividendPool": { "type": "number" },
+        "aiReservePool": { "type": "number" },
+        "accruedTaxReserve": { "type": "number" },
+        "unrecoveredAiCost": { "type": "number" },
+        "realizedNetProfit": { "type": "number" },
+        "lastRunDate": { "type": "string", "maxLength": 20 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "liquidSymbol",
+        "dBase",
+        "capMultiplier",
+        "dipTriggerPct",
+        "targetProfitPct",
+        "deliverySttRate",
+        "otherFrictionRate",
+        "stcgTaxRate",
+        "monthlyAiCost",
+        "splitReinvestPct",
+        "splitDividendPct",
+        "splitAiReservePct",
+        "operatorCarryPct",
+        "liquidBalance",
+        "cashBalance",
+        "reinvestPool",
+        "dividendPool",
+        "aiReservePool",
+        "accruedTaxReserve",
+        "unrecoveredAiCost",
+        "realizedNetProfit",
+        "lastRunDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "EtfInstrument": {
+      "title": "EtfInstrument",
+      "description": "NSE/BSE ETF instrument metadata and latest market price/iNAV indicators.",
+      "type": "object",
+      "properties": {
+        "fundId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "symbol": { "type": "string", "minLength": 1, "maxLength": 20, "pattern": "^[A-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "exchange": { "type": "string", "minLength": 1, "maxLength": 16 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "underlyingIndex": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "isOverseas": { "type": "boolean" },
+        "closePx": { "type": "number" },
+        "inavPx": { "type": "number" },
+        "rsi2": { "type": "number" },
+        "sma200": { "type": "number" },
+        "activeFlag": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "fundId",
+        "ownerId",
+        "symbol",
+        "name",
+        "exchange",
+        "category",
+        "underlyingIndex",
+        "isOverseas",
+        "closePx",
+        "inavPx",
+        "rsi2",
+        "sma200",
+        "activeFlag",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "EtfSignalRun": {
+      "title": "EtfSignalRun",
+      "description": "Daily ContextSix-ETF Gemini + Google Search full-universe ranking run.",
+      "type": "object",
+      "properties": {
+        "fundId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "runDate": { "type": "string", "maxLength": 20 },
+        "macroRegimeHeadline": { "type": "string", "maxLength": 400 },
+        "geminiModel": { "type": "string", "maxLength": 80 },
+        "rankedEtfs": { "type": "array" },
+        "groundingSources": { "type": "array" },
+        "auditReport": { "type": "object", "description": "Verifiable AI research coverage, search grounding, and veto audit metadata." },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "fundId",
+        "ownerId",
+        "runDate",
+        "macroRegimeHeadline",
+        "geminiModel",
+        "rankedEtfs",
+        "groundingSources",
+        "createdAt"
+      ]
+    },
+    "TranchePosition": {
+      "title": "TranchePosition",
+      "description": "Specific-lot ETF tranche with individual +6.0% target and no stop-loss.",
+      "type": "object",
+      "properties": {
+        "fundId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "symbol": { "type": "string", "minLength": 1, "maxLength": 20, "pattern": "^[A-Z0-9_\\-]+$" },
+        "trancheNumber": { "type": "number" },
+        "allocationRule": { "type": "string", "enum": ["P1_DIP_3PCT", "P2_TOP5_NEW", "P3_TOP5_REVISIT", "MANUAL_BUY"] },
+        "status": { "type": "string", "enum": ["OPEN", "CLOSED_6PCT"] },
+        "entryDate": { "type": "string", "maxLength": 20 },
+        "entryPx": { "type": "number" },
+        "units": { "type": "number" },
+        "investedAmt": { "type": "number" },
+        "target6pctPx": { "type": "number" },
+        "exitDate": { "type": "string", "maxLength": 20 },
+        "exitPx": { "type": "number" },
+        "exitVal": { "type": "number" },
+        "grossPnl": { "type": "number" },
+        "txFriction": { "type": "number" },
+        "estStcgTax": { "type": "number" },
+        "netPnlPostTax": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "fundId",
+        "ownerId",
+        "symbol",
+        "trancheNumber",
+        "allocationRule",
+        "status",
+        "entryDate",
+        "entryPx",
+        "units",
+        "investedAmt",
+        "target6pctPx",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TreasuryLedgerEntry": {
+      "title": "TreasuryLedgerEntry",
+      "description": "Immutable append-only CapitalGrid-ETF accounting ledger record.",
+      "type": "object",
+      "properties": {
+        "fundId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "entryDate": { "type": "string", "maxLength": 20 },
+        "eventType": {
+          "type": "string",
+          "enum": [
+            "INITIAL_CAPITAL",
+            "BUY_ETF",
+            "EXIT_6PCT",
+            "PARK_LIQUID",
+            "AI_SUBSCRIPTION",
+            "WATERFALL_SPLIT",
+            "COMPOUND_REINVEST",
+            "DIVIDEND_PAYOUT",
+            "INVESTOR_SUBSCRIPTION",
+            "INVESTOR_EXIT"
+          ]
+        },
+        "referenceId": { "type": "string", "maxLength": 128 },
+        "symbol": { "type": "string", "maxLength": 20 },
+        "cashDelta": { "type": "number" },
+        "liquidEtfDelta": { "type": "number" },
+        "reinvestPoolDelta": { "type": "number" },
+        "dividendPoolDelta": { "type": "number" },
+        "aiReserveDelta": { "type": "number" },
+        "unrecoveredAiDelta": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "fundId",
+        "ownerId",
+        "entryDate",
+        "eventType",
+        "referenceId",
+        "symbol",
+        "cashDelta",
+        "liquidEtfDelta",
+        "reinvestPoolDelta",
+        "dividendPoolDelta",
+        "aiReserveDelta",
+        "unrecoveredAiDelta",
+        "notes",
+        "createdAt"
+      ]
+    },
+    "PartnerAccount": {
+      "title": "PartnerAccount",
+      "description": "Unitized NAV partner account tracking founders and co-investors.",
+      "type": "object",
+      "properties": {
+        "fundId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "partnerName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "role": { "type": "string", "enum": ["FOUNDER_BRAIN", "FOUNDER_CAPITAL", "CO_INVESTOR"] },
+        "contributedCapital": { "type": "number" },
+        "unitsHeld": { "type": "number" },
+        "entryNavPerUnit": { "type": "number" },
+        "cumulativeDividendsPaid": { "type": "number" },
+        "activeFlag": { "type": "boolean" },
+        "exitedAt": { "type": "string", "maxLength": 30 },
+        "settlementPaid": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "fundId",
+        "ownerId",
+        "partnerName",
+        "role",
+        "contributedCapital",
+        "unitsHeld",
+        "entryNavPerUnit",
+        "cumulativeDividendsPaid",
+        "activeFlag",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "NewsAuditRun": {
+      "title": "NewsAuditRun",
+      "description": "Strict pre-market live news reading, understanding, and model-impact audit log.",
+      "type": "object",
+      "properties": {
+        "fundId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "auditDate": { "type": "string", "maxLength": 30 },
+        "pickupTimeIst": { "type": "string", "maxLength": 16 },
+        "triggeredBy": { "type": "string", "enum": ["PREMARKET_AUTO", "MANUAL_PREMARKET", "INTRADAY_REFRESH"] },
+        "marketWindowLabel": { "type": "string", "maxLength": 120 },
+        "marketRegimeHeadline": { "type": "string", "maxLength": 400 },
+        "globalCuesSummary": { "type": "string", "maxLength": 1000 },
+        "indiaMacroSummary": { "type": "string", "maxLength": 1000 },
+        "overallRiskStance": { "type": "string", "enum": ["RISK_ON", "SELECTIVE", "DEFENSIVE"] },
+        "antiGreedPolicyNote": { "type": "string", "maxLength": 600 },
+        "items": { "type": "array" },
+        "positionGuidance": { "type": "array" },
+        "searchQueries": { "type": "array" },
+        "groundingSources": { "type": "array" },
+        "groundedClaimsCount": { "type": "number" },
+        "geminiModel": { "type": "string", "maxLength": 80 },
+        "searchGrounded": { "type": "boolean" },
+        "evaluatedAtIso": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "fundId",
+        "ownerId",
+        "auditDate",
+        "pickupTimeIst",
+        "triggeredBy",
+        "marketWindowLabel",
+        "marketRegimeHeadline",
+        "globalCuesSummary",
+        "indiaMacroSummary",
+        "overallRiskStance",
+        "antiGreedPolicyNote",
+        "items",
+        "positionGuidance",
+        "searchQueries",
+        "groundingSources",
+        "groundedClaimsCount",
+        "geminiModel",
+        "searchGrounded",
+        "evaluatedAtIso",
+        "createdAt"
+      ]
+    },
+    "HoldingCommentary": {
+      "title": "HoldingCommentary",
+      "description": "Persistent daily AI analysis and 14-day rolling context memory saved against each purchased ETF symbol.",
+      "type": "object",
+      "properties": {
+        "fundId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "symbol": { "type": "string", "minLength": 1, "maxLength": 20, "pattern": "^[A-Z0-9_\\-]+$" },
+        "commentDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "briefingTimeIst": { "type": "string", "minLength": 4, "maxLength": 16 },
+        "triggeredBy": { "type": "string", "enum": ["MORNING_AUTO_0900", "MANUAL_BRIEFING", "POST_NEWS_CHAIN"] },
+        "themeLabel": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "openLotsCount": { "type": "number" },
+        "avgEntryPx": { "type": "number" },
+        "livePx": { "type": "number" },
+        "pnlPct": { "type": "number" },
+        "daysHeldMax": { "type": "number" },
+        "holdingVerdict": {
+          "type": "string",
+          "enum": ["HOLD_WAIT", "HOLD_DIP_OPPORTUNITY", "READY_INTRADAY_TRIGGER", "STRETCH_WITH_FLOOR", "SELL_NOW"]
+        },
+        "rolling14dSummary": { "type": "string", "minLength": 1, "maxLength": 800 },
+        "priorCommentsCount": { "type": "number" },
+        "dailyComment": { "type": "string", "minLength": 1, "maxLength": 800 },
+        "whyHolding": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "expectedSellPlan": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "newsImpactNote": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "relatedNewsDate": { "type": "string", "maxLength": 30 },
+        "geminiModel": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "fundId",
+        "ownerId",
+        "symbol",
+        "commentDate",
+        "briefingTimeIst",
+        "triggeredBy",
+        "themeLabel",
+        "openLotsCount",
+        "avgEntryPx",
+        "livePx",
+        "pnlPct",
+        "daysHeldMax",
+        "holdingVerdict",
+        "rolling14dSummary",
+        "priorCommentsCount",
+        "dailyComment",
+        "whyHolding",
+        "expectedSellPlan",
+        "newsImpactNote",
+        "relatedNewsDate",
+        "geminiModel",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/funds/{fundId}": {
+      "schema": { "$ref": "#/entities/FundWorkspace" },
+      "description": "Primary fund treasury state and strategy configuration owned by an operator."
+    },
+    "/etf_instruments/{instrumentId}": {
+      "schema": { "$ref": "#/entities/EtfInstrument" },
+      "description": "NSE/BSE ETF universe tracked under a fund."
+    },
+    "/etf_signal_runs/{runId}": {
+      "schema": { "$ref": "#/entities/EtfSignalRun" },
+      "description": "Daily ContextSix-ETF Gemini Search ranking snapshots."
+    },
+    "/tranche_positions/{positionId}": {
+      "schema": { "$ref": "#/entities/TranchePosition" },
+      "description": "Specific-lot ETF tranche positions with individual +6.0% exit targets."
+    },
+    "/treasury_ledger/{ledgerId}": {
+      "schema": { "$ref": "#/entities/TreasuryLedgerEntry" },
+      "description": "Immutable append-only CapitalGrid-ETF accounting ledger entries."
+    },
+    "/partner_accounts/{partnerId}": {
+      "schema": { "$ref": "#/entities/PartnerAccount" },
+      "description": "Unitized NAV partner accounts (founders and co-investors)."
+    },
+    "/news_audits/{auditId}": {
+      "schema": { "$ref": "#/entities/NewsAuditRun" },
+      "description": "Pre-market live news reading, understanding, and model impact audit logs."
+    },
+    "/holding_commentaries/{commentId}": {
+      "schema": { "$ref": "#/entities/HoldingCommentary" },
+      "description": "Daily AI holding analysis and 14-day rolling context memory saved permanently against each purchased ETF symbol."
+    }
+  }
+}
+

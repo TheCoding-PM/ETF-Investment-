@@ -1,0 +1,593 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default-Deny Catch-All)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'katharsuyash9@gmail.com';
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSymbol(sym) {
+      return sym is string && sym.size() >= 1 && sym.size() <= 20 && sym.matches('^[A-Z0-9_\\-]+$');
+    }
+
+    function isValidDateStr(d) {
+      return d is string && d.size() >= 4 && d.size() <= 30;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function ownsParentFund(fundId) {
+      return exists(/databases/$(database)/documents/funds/$(fundId))
+        && get(/databases/$(database)/documents/funds/$(fundId)).data.ownerId == request.auth.uid;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidFundWorkspace(data) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'liquidSymbol', 'dBase', 'capMultiplier',
+          'dipTriggerPct', 'targetProfitPct', 'deliverySttRate', 'otherFrictionRate',
+          'stcgTaxRate', 'monthlyAiCost', 'splitReinvestPct', 'splitDividendPct',
+          'splitAiReservePct', 'operatorCarryPct', 'liquidBalance', 'cashBalance',
+          'reinvestPool', 'dividendPool', 'aiReservePool', 'accruedTaxReserve',
+          'unrecoveredAiCost', 'realizedNetProfit', 'lastRunDate', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'liquidSymbol', 'dBase', 'capMultiplier',
+          'dipTriggerPct', 'targetProfitPct', 'deliverySttRate', 'otherFrictionRate',
+          'stcgTaxRate', 'monthlyAiCost', 'splitReinvestPct', 'splitDividendPct',
+          'splitAiReservePct', 'operatorCarryPct', 'liquidBalance', 'cashBalance',
+          'reinvestPool', 'dividendPool', 'aiReservePool', 'accruedTaxReserve',
+          'unrecoveredAiCost', 'realizedNetProfit', 'lastRunDate', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.liquidSymbol in ['LIQUIDBEES', 'LIQUIDCASE']
+        && data.dBase is number && data.dBase > 0 && data.dBase <= 100000000
+        && data.capMultiplier is number && data.capMultiplier >= 1 && data.capMultiplier <= 20
+        && data.dipTriggerPct is number && data.dipTriggerPct > 0 && data.dipTriggerPct <= 50
+        && data.targetProfitPct is number && data.targetProfitPct > 0 && data.targetProfitPct <= 100
+        && data.deliverySttRate is number && data.deliverySttRate >= 0 && data.deliverySttRate <= 0.1
+        && data.otherFrictionRate is number && data.otherFrictionRate >= 0 && data.otherFrictionRate <= 0.1
+        && data.stcgTaxRate is number && data.stcgTaxRate >= 0 && data.stcgTaxRate <= 0.6
+        && data.monthlyAiCost is number && data.monthlyAiCost >= 0 && data.monthlyAiCost <= 1000000
+        && data.splitReinvestPct is number && data.splitReinvestPct >= 0 && data.splitReinvestPct <= 1
+        && data.splitDividendPct is number && data.splitDividendPct >= 0 && data.splitDividendPct <= 1
+        && data.splitAiReservePct is number && data.splitAiReservePct >= 0 && data.splitAiReservePct <= 1
+        && data.operatorCarryPct is number && data.operatorCarryPct >= 0 && data.operatorCarryPct <= 0.5
+        && data.liquidBalance is number && data.liquidBalance >= -1000000000 && data.liquidBalance <= 10000000000
+        && data.cashBalance is number && data.cashBalance >= -1000000000 && data.cashBalance <= 10000000000
+        && data.reinvestPool is number && data.reinvestPool >= 0 && data.reinvestPool <= 10000000000
+        && data.dividendPool is number && data.dividendPool >= 0 && data.dividendPool <= 10000000000
+        && data.aiReservePool is number && data.aiReservePool >= 0 && data.aiReservePool <= 10000000000
+        && data.accruedTaxReserve is number && data.accruedTaxReserve >= 0 && data.accruedTaxReserve <= 10000000000
+        && data.unrecoveredAiCost is number && data.unrecoveredAiCost >= 0 && data.unrecoveredAiCost <= 100000000
+        && data.realizedNetProfit is number && data.realizedNetProfit >= -1000000000 && data.realizedNetProfit <= 10000000000
+        && isValidDateStr(data.lastRunDate)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEtfInstrument(data) {
+      return data.keys().hasAll([
+          'fundId', 'ownerId', 'symbol', 'name', 'exchange', 'category',
+          'underlyingIndex', 'isOverseas', 'closePx', 'inavPx', 'rsi2',
+          'sma200', 'activeFlag', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'fundId', 'ownerId', 'symbol', 'name', 'exchange', 'category',
+          'underlyingIndex', 'isOverseas', 'closePx', 'inavPx', 'rsi2',
+          'sma200', 'activeFlag', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.fundId)
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidSymbol(data.symbol)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+        && data.exchange is string && data.exchange.size() >= 1 && data.exchange.size() <= 16
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 40
+        && data.underlyingIndex is string && data.underlyingIndex.size() >= 1 && data.underlyingIndex.size() <= 120
+        && data.isOverseas is bool
+        && data.closePx is number && data.closePx > 0 && data.closePx <= 10000000
+        && data.inavPx is number && data.inavPx > 0 && data.inavPx <= 10000000
+        && data.rsi2 is number && data.rsi2 >= 0 && data.rsi2 <= 100
+        && data.sma200 is number && data.sma200 >= 0 && data.sma200 <= 10000000
+        && data.activeFlag is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSignalAuditReport(audit) {
+      return audit is map
+        && audit.keys().hasAll([
+          'requestedDate', 'effectiveTradeDate', 'isMarketClosed', 'closureReason',
+          'searchGrounded', 'passesExecuted', 'submittedCount', 'aiScoredCount',
+          'backfilledCount', 'backfilledSymbols', 'macroVetoCount', 'inavVetoCount',
+          'eligibleCount', 'uniqueScoreCount', 'scoreMin', 'scoreMax', 'scoreMedian',
+          'top5AvgScore', 'groundedClaimsCount', 'searchQueries', 'newsCatalysts',
+          'top5SelectionThesis', 'categoryBreakdown', 'universeHash', 'latencyMs',
+          'evaluatedAtIso'
+        ])
+        && audit.keys().hasOnly([
+          'requestedDate', 'effectiveTradeDate', 'isMarketClosed', 'closureReason',
+          'searchGrounded', 'passesExecuted', 'submittedCount', 'aiScoredCount',
+          'backfilledCount', 'backfilledSymbols', 'macroVetoCount', 'inavVetoCount',
+          'eligibleCount', 'uniqueScoreCount', 'scoreMin', 'scoreMax', 'scoreMedian',
+          'top5AvgScore', 'groundedClaimsCount', 'searchQueries', 'newsCatalysts',
+          'top5SelectionThesis', 'categoryBreakdown', 'universeHash', 'latencyMs',
+          'evaluatedAtIso'
+        ])
+        && isValidDateStr(audit.requestedDate)
+        && isValidDateStr(audit.effectiveTradeDate)
+        && audit.isMarketClosed is bool
+        && audit.closureReason is string && audit.closureReason.size() <= 120
+        && audit.searchGrounded is bool
+        && audit.passesExecuted is number && audit.passesExecuted >= 1 && audit.passesExecuted <= 5
+        && audit.submittedCount is number && audit.submittedCount >= 1 && audit.submittedCount <= 100
+        && audit.aiScoredCount is number && audit.aiScoredCount >= 0 && audit.aiScoredCount <= 100
+        && audit.backfilledCount is number && audit.backfilledCount >= 0 && audit.backfilledCount <= 100
+        && audit.backfilledSymbols is list && audit.backfilledSymbols.size() <= 100 && (audit.backfilledSymbols.size() == 0 || audit.backfilledSymbols[0] is string)
+        && audit.macroVetoCount is number && audit.macroVetoCount >= 0 && audit.macroVetoCount <= 100
+        && audit.inavVetoCount is number && audit.inavVetoCount >= 0 && audit.inavVetoCount <= 100
+        && audit.eligibleCount is number && audit.eligibleCount >= 0 && audit.eligibleCount <= 100
+        && audit.uniqueScoreCount is number && audit.uniqueScoreCount >= 0 && audit.uniqueScoreCount <= 100
+        && audit.scoreMin is number && audit.scoreMin >= 0 && audit.scoreMin <= 100
+        && audit.scoreMax is number && audit.scoreMax >= 0 && audit.scoreMax <= 100
+        && audit.scoreMedian is number && audit.scoreMedian >= 0 && audit.scoreMedian <= 100
+        && audit.top5AvgScore is number && audit.top5AvgScore >= 0 && audit.top5AvgScore <= 100
+        && audit.groundedClaimsCount is number && audit.groundedClaimsCount >= 0 && audit.groundedClaimsCount <= 1000
+        && audit.searchQueries is list && audit.searchQueries.size() <= 30 && (audit.searchQueries.size() == 0 || audit.searchQueries[0] is string)
+        && audit.newsCatalysts is list && audit.newsCatalysts.size() <= 15 && (audit.newsCatalysts.size() == 0 || audit.newsCatalysts[0] is string)
+        && audit.top5SelectionThesis is string && audit.top5SelectionThesis.size() <= 1000
+        && audit.categoryBreakdown is list && audit.categoryBreakdown.size() <= 15 && (audit.categoryBreakdown.size() == 0 || audit.categoryBreakdown[0] is map)
+        && audit.universeHash is string && audit.universeHash.size() >= 1 && audit.universeHash.size() <= 64
+        && audit.latencyMs is number && audit.latencyMs >= 0 && audit.latencyMs <= 600000
+        && audit.evaluatedAtIso is string && audit.evaluatedAtIso.size() >= 4 && audit.evaluatedAtIso.size() <= 40;
+    }
+
+    function isValidEtfSignalRun(data) {
+      return data.keys().hasAll([
+          'fundId', 'ownerId', 'runDate', 'macroRegimeHeadline',
+          'geminiModel', 'rankedEtfs', 'groundingSources', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'fundId', 'ownerId', 'runDate', 'macroRegimeHeadline',
+          'geminiModel', 'rankedEtfs', 'groundingSources', 'auditReport', 'createdAt'
+        ])
+        && isValidId(data.fundId)
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidDateStr(data.runDate)
+        && data.macroRegimeHeadline is string && data.macroRegimeHeadline.size() >= 1 && data.macroRegimeHeadline.size() <= 400
+        && data.geminiModel is string && data.geminiModel.size() >= 1 && data.geminiModel.size() <= 80
+        && data.rankedEtfs is list && data.rankedEtfs.size() >= 1 && data.rankedEtfs.size() <= 100 && data.rankedEtfs[0] is map
+        && data.groundingSources is list && data.groundingSources.size() <= 30 && (data.groundingSources.size() == 0 || data.groundingSources[0] is map)
+        && (!('auditReport' in data) || isValidSignalAuditReport(data.auditReport))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidTranchePosition(data) {
+      return data.keys().hasAll([
+          'fundId', 'ownerId', 'symbol', 'trancheNumber', 'allocationRule',
+          'status', 'entryDate', 'entryPx', 'units', 'investedAmt',
+          'target6pctPx', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'fundId', 'ownerId', 'symbol', 'trancheNumber', 'allocationRule',
+          'status', 'entryDate', 'entryPx', 'units', 'investedAmt',
+          'target6pctPx', 'exitDate', 'exitPx', 'exitVal', 'grossPnl',
+          'txFriction', 'estStcgTax', 'netPnlPostTax', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.fundId)
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidSymbol(data.symbol)
+        && data.trancheNumber is number && data.trancheNumber >= 1 && data.trancheNumber <= 10
+        && data.allocationRule in ['P1_DIP_3PCT', 'P2_TOP5_NEW', 'P3_TOP5_REVISIT', 'MANUAL_BUY']
+        && data.status in ['OPEN', 'CLOSED_6PCT']
+        && isValidDateStr(data.entryDate)
+        && data.entryPx is number && data.entryPx > 0 && data.entryPx <= 10000000
+        && data.units is number && data.units >= 1 && data.units <= 100000000
+        && data.investedAmt is number && data.investedAmt > 0 && data.investedAmt <= 1000000000
+        && data.target6pctPx is number && data.target6pctPx > 0 && data.target6pctPx <= 10000000
+        && (!('exitDate' in data) || isValidDateStr(data.exitDate))
+        && (!('exitPx' in data) || (data.exitPx is number && data.exitPx > 0))
+        && (!('exitVal' in data) || (data.exitVal is number && data.exitVal >= 0))
+        && (!('grossPnl' in data) || data.grossPnl is number)
+        && (!('txFriction' in data) || (data.txFriction is number && data.txFriction >= 0))
+        && (!('estStcgTax' in data) || (data.estStcgTax is number && data.estStcgTax >= 0))
+        && (!('netPnlPostTax' in data) || data.netPnlPostTax is number)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTreasuryLedgerEntry(data) {
+      return data.keys().hasAll([
+          'fundId', 'ownerId', 'entryDate', 'eventType', 'referenceId',
+          'symbol', 'cashDelta', 'liquidEtfDelta', 'reinvestPoolDelta',
+          'dividendPoolDelta', 'aiReserveDelta', 'unrecoveredAiDelta',
+          'notes', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'fundId', 'ownerId', 'entryDate', 'eventType', 'referenceId',
+          'symbol', 'cashDelta', 'liquidEtfDelta', 'reinvestPoolDelta',
+          'dividendPoolDelta', 'aiReserveDelta', 'unrecoveredAiDelta',
+          'notes', 'createdAt'
+        ])
+        && isValidId(data.fundId)
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidDateStr(data.entryDate)
+        && data.eventType in [
+          'INITIAL_CAPITAL', 'BUY_ETF', 'EXIT_6PCT', 'PARK_LIQUID',
+          'AI_SUBSCRIPTION', 'WATERFALL_SPLIT', 'COMPOUND_REINVEST',
+          'DIVIDEND_PAYOUT', 'INVESTOR_SUBSCRIPTION', 'INVESTOR_EXIT'
+        ]
+        && data.referenceId is string && data.referenceId.size() <= 128
+        && data.symbol is string && data.symbol.size() <= 20
+        && data.cashDelta is number
+        && data.liquidEtfDelta is number
+        && data.reinvestPoolDelta is number
+        && data.dividendPoolDelta is number
+        && data.aiReserveDelta is number
+        && data.unrecoveredAiDelta is number
+        && data.notes is string && data.notes.size() <= 500
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPartnerAccount(data) {
+      return data.keys().hasAll([
+          'fundId', 'ownerId', 'partnerName', 'role', 'contributedCapital',
+          'unitsHeld', 'entryNavPerUnit', 'cumulativeDividendsPaid',
+          'activeFlag', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'fundId', 'ownerId', 'partnerName', 'role', 'contributedCapital',
+          'unitsHeld', 'entryNavPerUnit', 'cumulativeDividendsPaid',
+          'activeFlag', 'exitedAt', 'settlementPaid', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.fundId)
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.partnerName is string && data.partnerName.size() >= 1 && data.partnerName.size() <= 100
+        && data.role in ['FOUNDER_BRAIN', 'FOUNDER_CAPITAL', 'CO_INVESTOR']
+        && data.contributedCapital is number && data.contributedCapital >= 0 && data.contributedCapital <= 10000000000
+        && data.unitsHeld is number && data.unitsHeld >= 0 && data.unitsHeld <= 1000000000
+        && data.entryNavPerUnit is number && data.entryNavPerUnit > 0 && data.entryNavPerUnit <= 10000000
+        && data.cumulativeDividendsPaid is number && data.cumulativeDividendsPaid >= 0 && data.cumulativeDividendsPaid <= 10000000000
+        && data.activeFlag is bool
+        && (!('exitedAt' in data) || isValidDateStr(data.exitedAt))
+        && (!('settlementPaid' in data) || (data.settlementPaid is number && data.settlementPaid >= 0))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNewsAuditRun(data) {
+      return data.keys().hasAll([
+          'fundId', 'ownerId', 'auditDate', 'pickupTimeIst', 'triggeredBy',
+          'marketWindowLabel', 'marketRegimeHeadline', 'globalCuesSummary',
+          'indiaMacroSummary', 'overallRiskStance', 'antiGreedPolicyNote',
+          'items', 'positionGuidance', 'searchQueries', 'groundingSources',
+          'groundedClaimsCount', 'geminiModel', 'searchGrounded',
+          'evaluatedAtIso', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'fundId', 'ownerId', 'auditDate', 'pickupTimeIst', 'triggeredBy',
+          'marketWindowLabel', 'marketRegimeHeadline', 'globalCuesSummary',
+          'indiaMacroSummary', 'overallRiskStance', 'antiGreedPolicyNote',
+          'items', 'positionGuidance', 'searchQueries', 'groundingSources',
+          'groundedClaimsCount', 'geminiModel', 'searchGrounded',
+          'evaluatedAtIso', 'createdAt'
+        ])
+        && isValidId(data.fundId)
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidDateStr(data.auditDate)
+        && data.pickupTimeIst is string && data.pickupTimeIst.size() >= 4 && data.pickupTimeIst.size() <= 16
+        && data.triggeredBy in ['PREMARKET_AUTO', 'MANUAL_PREMARKET', 'INTRADAY_REFRESH']
+        && data.marketWindowLabel is string && data.marketWindowLabel.size() >= 1 && data.marketWindowLabel.size() <= 120
+        && data.marketRegimeHeadline is string && data.marketRegimeHeadline.size() >= 1 && data.marketRegimeHeadline.size() <= 400
+        && data.globalCuesSummary is string && data.globalCuesSummary.size() <= 1000
+        && data.indiaMacroSummary is string && data.indiaMacroSummary.size() <= 1000
+        && data.overallRiskStance in ['RISK_ON', 'SELECTIVE', 'DEFENSIVE']
+        && data.antiGreedPolicyNote is string && data.antiGreedPolicyNote.size() <= 600
+        && data.items is list && data.items.size() <= 20 && (data.items.size() == 0 || data.items[0] is map)
+        && data.positionGuidance is list && data.positionGuidance.size() <= 40 && (data.positionGuidance.size() == 0 || data.positionGuidance[0] is map)
+        && data.searchQueries is list && data.searchQueries.size() <= 30 && (data.searchQueries.size() == 0 || data.searchQueries[0] is string)
+        && data.groundingSources is list && data.groundingSources.size() <= 30 && (data.groundingSources.size() == 0 || data.groundingSources[0] is map)
+        && data.groundedClaimsCount is number && data.groundedClaimsCount >= 0 && data.groundedClaimsCount <= 1000
+        && data.geminiModel is string && data.geminiModel.size() >= 1 && data.geminiModel.size() <= 80
+        && data.searchGrounded is bool
+        && data.evaluatedAtIso is string && data.evaluatedAtIso.size() >= 4 && data.evaluatedAtIso.size() <= 40
+        && data.createdAt is timestamp;
+    }
+
+    function isValidHoldingCommentary(data) {
+      return data.keys().hasAll([
+          'fundId', 'ownerId', 'symbol', 'commentDate', 'briefingTimeIst',
+          'triggeredBy', 'themeLabel', 'openLotsCount', 'avgEntryPx', 'livePx',
+          'pnlPct', 'daysHeldMax', 'holdingVerdict', 'rolling14dSummary',
+          'priorCommentsCount', 'dailyComment', 'whyHolding', 'expectedSellPlan',
+          'newsImpactNote', 'relatedNewsDate', 'geminiModel', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'fundId', 'ownerId', 'symbol', 'commentDate', 'briefingTimeIst',
+          'triggeredBy', 'themeLabel', 'openLotsCount', 'avgEntryPx', 'livePx',
+          'pnlPct', 'daysHeldMax', 'holdingVerdict', 'rolling14dSummary',
+          'priorCommentsCount', 'dailyComment', 'whyHolding', 'expectedSellPlan',
+          'newsImpactNote', 'relatedNewsDate', 'geminiModel', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.fundId)
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidSymbol(data.symbol)
+        && data.commentDate is string && data.commentDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.briefingTimeIst is string && data.briefingTimeIst.size() >= 4 && data.briefingTimeIst.size() <= 16
+        && data.triggeredBy in ['MORNING_AUTO_0900', 'MANUAL_BRIEFING', 'POST_NEWS_CHAIN']
+        && data.themeLabel is string && data.themeLabel.size() >= 1 && data.themeLabel.size() <= 60
+        && data.openLotsCount is number && data.openLotsCount >= 0 && data.openLotsCount <= 50
+        && data.avgEntryPx is number && data.avgEntryPx > 0 && data.avgEntryPx <= 10000000
+        && data.livePx is number && data.livePx > 0 && data.livePx <= 10000000
+        && data.pnlPct is number && data.pnlPct >= -100 && data.pnlPct <= 10000
+        && data.daysHeldMax is number && data.daysHeldMax >= 0 && data.daysHeldMax <= 5000
+        && data.holdingVerdict in ['HOLD_WAIT', 'HOLD_DIP_OPPORTUNITY', 'READY_INTRADAY_TRIGGER', 'STRETCH_WITH_FLOOR', 'SELL_NOW']
+        && data.rolling14dSummary is string && data.rolling14dSummary.size() >= 1 && data.rolling14dSummary.size() <= 800
+        && data.priorCommentsCount is number && data.priorCommentsCount >= 0 && data.priorCommentsCount <= 14
+        && data.dailyComment is string && data.dailyComment.size() >= 1 && data.dailyComment.size() <= 800
+        && data.whyHolding is string && data.whyHolding.size() >= 1 && data.whyHolding.size() <= 400
+        && data.expectedSellPlan is string && data.expectedSellPlan.size() >= 1 && data.expectedSellPlan.size() <= 400
+        && data.newsImpactNote is string && data.newsImpactNote.size() >= 1 && data.newsImpactNote.size() <= 400
+        && data.relatedNewsDate is string && data.relatedNewsDate.size() <= 30
+        && data.geminiModel is string && data.geminiModel.size() >= 1 && data.geminiModel.size() <= 80
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    match /funds/{fundId} {
+      allow get: if isVerifiedUser() && isValidId(fundId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(fundId)
+        && isValidFundWorkspace(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(fundId)
+        && isValidFundWorkspace(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().ownerId == request.auth.uid && (
+              // Action: Update Config
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'name', 'liquidSymbol', 'dBase', 'capMultiplier', 'dipTriggerPct',
+                'targetProfitPct', 'deliverySttRate', 'otherFrictionRate', 'stcgTaxRate',
+                'monthlyAiCost', 'splitReinvestPct', 'splitDividendPct',
+                'splitAiReservePct', 'operatorCarryPct', 'updatedAt'
+              ]) ||
+              // Action: Treasury Pool & Balance Settlement
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'dBase', 'liquidBalance', 'cashBalance', 'reinvestPool',
+                'dividendPool', 'aiReservePool', 'accruedTaxReserve',
+                'unrecoveredAiCost', 'realizedNetProfit', 'lastRunDate', 'updatedAt'
+              ])
+            )
+          )
+        );
+      allow delete: if isAdmin() && isValidId(fundId);
+    }
+
+    match /etf_instruments/{instrumentId} {
+      allow get: if isVerifiedUser() && isValidId(instrumentId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(instrumentId)
+        && isValidEtfInstrument(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && ownsParentFund(incoming().fundId);
+      allow update: if isVerifiedUser()
+        && isValidId(instrumentId)
+        && isValidEtfInstrument(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().fundId == existing().fundId
+        && incoming().symbol == existing().symbol
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().ownerId == request.auth.uid
+            && ownsParentFund(existing().fundId)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'closePx', 'inavPx', 'rsi2', 'sma200', 'activeFlag', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(instrumentId);
+    }
+
+    match /etf_signal_runs/{runId} {
+      allow get: if isVerifiedUser() && isValidId(runId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(runId)
+        && isValidEtfSignalRun(incoming())
+        && incoming().createdAt == request.time
+        && ownsParentFund(incoming().fundId);
+      allow update: if isAdmin() && isValidId(runId) && isValidEtfSignalRun(incoming());
+      allow delete: if isAdmin() && isValidId(runId);
+    }
+
+    match /tranche_positions/{positionId} {
+      allow get: if isVerifiedUser() && isValidId(positionId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(positionId)
+        && isValidTranchePosition(incoming())
+        && incoming().status == 'OPEN'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && ownsParentFund(incoming().fundId);
+      allow update: if isVerifiedUser()
+        && isValidId(positionId)
+        && isValidTranchePosition(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().fundId == existing().fundId
+        && incoming().symbol == existing().symbol
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().ownerId == request.auth.uid
+            && existing().status == 'OPEN'
+            && incoming().status == 'CLOSED_6PCT'
+            && ownsParentFund(existing().fundId)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'exitDate', 'exitPx', 'exitVal', 'grossPnl',
+              'txFriction', 'estStcgTax', 'netPnlPostTax', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(positionId);
+    }
+
+    match /treasury_ledger/{ledgerId} {
+      allow get: if isVerifiedUser() && isValidId(ledgerId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(ledgerId)
+        && isValidTreasuryLedgerEntry(incoming())
+        && incoming().createdAt == request.time
+        && ownsParentFund(incoming().fundId);
+      allow update: if isAdmin() && isValidId(ledgerId) && isValidTreasuryLedgerEntry(incoming());
+      allow delete: if isAdmin() && isValidId(ledgerId);
+    }
+
+    match /partner_accounts/{partnerId} {
+      allow get: if isVerifiedUser() && isValidId(partnerId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(partnerId)
+        && isValidPartnerAccount(incoming())
+        && incoming().activeFlag == true
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && ownsParentFund(incoming().fundId);
+      allow update: if isVerifiedUser()
+        && isValidId(partnerId)
+        && isValidPartnerAccount(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().fundId == existing().fundId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().ownerId == request.auth.uid
+            && existing().activeFlag == true
+            && ownsParentFund(existing().fundId)
+            && (
+              // Action: Dividend Payout Accrual
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'cumulativeDividendsPaid', 'updatedAt'
+              ]) ||
+              // Action: Additional Subscription Top-up
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'contributedCapital', 'unitsHeld', 'entryNavPerUnit', 'updatedAt'
+              ]) ||
+              // Action: Partner Exit & Unit Redemption (Terminal State)
+              (
+                incoming().activeFlag == false
+                && incoming().unitsHeld == 0
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'activeFlag', 'unitsHeld', 'exitedAt', 'settlementPaid', 'updatedAt'
+                ])
+              )
+            )
+          )
+        );
+      allow delete: if isAdmin() && isValidId(partnerId);
+    }
+
+    match /news_audits/{auditId} {
+      allow get: if isVerifiedUser() && isValidId(auditId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(auditId)
+        && isValidNewsAuditRun(incoming())
+        && incoming().createdAt == request.time
+        && ownsParentFund(incoming().fundId);
+      allow update: if isAdmin() && isValidId(auditId) && isValidNewsAuditRun(incoming());
+      allow delete: if isAdmin() && isValidId(auditId);
+    }
+
+    match /holding_commentaries/{commentId} {
+      allow get: if isVerifiedUser() && isValidId(commentId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(commentId)
+        && isValidHoldingCommentary(incoming())
+        && commentId == incoming().fundId + '_' + incoming().symbol + '_' + incoming().commentDate
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && ownsParentFund(incoming().fundId);
+      allow update: if isVerifiedUser()
+        && isValidId(commentId)
+        && isValidHoldingCommentary(incoming())
+        && commentId == incoming().fundId + '_' + incoming().symbol + '_' + incoming().commentDate
+        && incoming().ownerId == existing().ownerId
+        && incoming().fundId == existing().fundId
+        && incoming().symbol == existing().symbol
+        && incoming().commentDate == existing().commentDate
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().ownerId == request.auth.uid
+            && ownsParentFund(existing().fundId)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'briefingTimeIst', 'triggeredBy', 'themeLabel', 'openLotsCount',
+              'avgEntryPx', 'livePx', 'pnlPct', 'daysHeldMax', 'holdingVerdict',
+              'rolling14dSummary', 'priorCommentsCount', 'dailyComment',
+              'whyHolding', 'expectedSellPlan', 'newsImpactNote',
+              'relatedNewsDate', 'geminiModel', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(commentId);
+    }
+  }
+}

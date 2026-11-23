@@ -1,0 +1,8 @@
+{
+  "name": "CapitalGrid-ETF",
+  "description": "Institutional NSE/BSE ETF selection, DD3X-PARKING tranche allocation, and unitized CapitalGrid-ETF treasury ledger powered by Gemini Search grounding and Firestore.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
